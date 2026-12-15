@@ -1,53 +1,68 @@
 <!doctype html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CVC · ព័ត៌មានផ្ទាល់ខ្លួន</title><meta name="theme-color" content="#d95f12">
 <style>
-:root{--o:#d95f12;--bg:#faf7f4;--c:#fff;--t:#222;--m:#777;--b:#e5ddd5}
-@media(prefers-color-scheme:dark){:root{--bg:#1b1917;--c:#262321;--t:#f1ece7;--m:#a59d95;--b:#3b3632}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Khmer OS","Noto Sans Khmer",sans-serif;background:var(--bg);color:var(--t);padding:12px;max-width:560px;margin:auto}
+:root{--o:#d95f12;--bg:#faf7f4;--c:#fff;--t:#222;--m:#777;--b:#e5ddd5;--w:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1917;--c:#262321;--t:#f1ece7;--m:#a59d95;--b:#3b3632;--w:#4a3d14}}
+*{box-sizing:border-box}body{margin:0 auto;font:16px/1.5 system-ui,"Khmer OS","Noto Sans Khmer",sans-serif;background:var(--bg);color:var(--t);padding:12px;max-width:560px}
 .card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin:12px 0}
-h1{font-size:20px;margin:6px 0}h2{font-size:15px;margin:0 0 8px;color:var(--o)}label{display:block;margin:10px 0 2px;font-size:14px;color:var(--m)}
+h1{font-size:19px;margin:6px 0}h2{font-size:15px;margin:0 0 6px;color:var(--o)}label{display:block;margin:12px 0 2px;font-size:14px;color:var(--m)}
 input,select,textarea{width:100%;padding:11px;border:1px solid var(--b);border-radius:10px;background:var(--bg);color:var(--t);font:inherit}
-button{padding:12px 16px;border:0;border-radius:10px;background:var(--o);color:#fff;font:inherit;font-weight:600;width:100%;margin-top:10px}
-button.s{background:var(--bg);color:var(--t);border:1px solid var(--b)}button:disabled{opacity:.5}
-.ph{display:flex;gap:10px;flex-wrap:wrap}.ph figure{margin:0;flex:1;min-width:130px;text-align:center;font-size:13px;color:var(--m)}
-.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:3px solid transparent;background:var(--bg)}.ph img.on{border-color:var(--o)}
-#msg{padding:10px;border-radius:10px;margin:10px 0;display:none}.ok{background:#e3f6e8;color:#14532d}.er{background:#fde8e8;color:#7f1d1d}
+input.wg,select.wg{background:var(--w)}input.bad,select.bad{border-color:#d33}
+button{padding:12px 16px;border:0;border-radius:10px;background:var(--o);color:#fff;font:inherit;font-weight:600;width:100%;margin-top:12px}
+button.s{background:var(--bg);color:var(--t);border:1px solid var(--b);text-align:left;font-weight:500;margin-top:6px}button:disabled{opacity:.5}
+.rq{color:#d33}.tag{font-size:12px;background:var(--w);color:var(--t);border-radius:6px;padding:1px 6px}.fix{margin-top:8px;font-size:14px;color:var(--m)}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph figure{margin:0;font-size:13px;color:var(--m);text-align:center}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--bg);border:1px dashed var(--b)}.ph .main img{aspect-ratio:3/4}
+.ph input{margin-top:4px;font-size:13px}#msg{padding:10px;border-radius:10px;margin:10px 0;display:none;white-space:pre-line}.ok{background:#e3f6e8;color:#14532d}.er{background:#fde8e8;color:#7f1d1d}
 </style></head><body>
-<h1>ព័ត៌មានផ្ទាល់ខ្លួន CVC / My CVC information</h1>
+<h1>ព័ត៌មានផ្ទាល់ខ្លួន CVC<br><small style="font-weight:400;color:var(--m)">My CVC information</small></h1>
 <div id="msg"></div><div id="app" class="card">កំពុងផ្ទុក… / Loading…</div>
 <script>
 const SB='https://dqbaefmgxbkohfyophxd.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxYmFlZm1neGJrb2hmeW9waHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjM4MDIsImV4cCI6MjExMjg5OTgwMn0.VcEVDk5qUhYdUgvONVwUH3JRihBRZgN_hNIFLKLGXwE';
-const AI='';  /* paste your Cloudflare Worker URL (photo-worker.js) here to enable "Professional photo" */
-const Q=new URLSearchParams(location.search),CODE=Q.get('c'),TOK=Q.get('t');
-const F=[['nameLatin','text','ឈ្មោះជាអក្សរឡាតាំង / Name (Latin)'],['sex','sel','ភេទ / Sex',[['','—'],['M','ប្រុស / M'],['F','ស្រី / F']]],['dob','date','ថ្ងៃខែឆ្នាំកំណើត / Date of birth'],
-['edu','sel','កម្រិតវប្បធម៌ / Education',[['','—'],['primary','បឋម'],['lower','អនុវិទ្យាល័យ'],['upper','វិទ្យាល័យ'],['diploma','ជំនាញ / Diploma'],['degree','បរិញ្ញាបត្រ / Degree']]],
-['occupation','text','មុខរបរ / Occupation'],['family','number','សមាជិកគ្រួសារ / Household members'],
-['ph','tel','ទូរស័ព្ទ / Phone'],['ph2','tel','ទូរស័ព្ទបន្ថែម / Second phone'],['telegram','text','Telegram / Facebook'],['address','area','អាសយដ្ឋាន / Home address'],['emerg','text','ទំនាក់ទំនងបន្ទាន់ (ឈ្មោះ + ទូរស័ព្ទ) / Emergency contact'],
-['idNo','text','លេខអត្តសញ្ញាណប័ណ្ណ / ID card number'],['bank','sel','ធនាគារ / Bank',[['','—'],['ABA','ABA'],['Wing','Wing'],['ACLEDA','ACLEDA'],['Other','ផ្សេង / Other']]],['acct','text','លេខគណនី / Account number']];
-const $=s=>document.querySelector(s);let orig=null,pro=null,pick='orig',has=false;
+const FB={"communes": [{"c": "C001", "n": "បន្ទាយនាង"}, {"c": "C002", "n": "ស្រះរាំង"}, {"c": "C003", "n": "តាឡំ"}], "villages": [{"k": "V001", "c": "C002", "n": "ក្រូច"}, {"k": "V002", "c": "C003", "n": "ខ្លាខាំឆ្កែ"}, {"k": "V003", "c": "C001", "n": "គោកក្តួច"}, {"k": "V004", "c": "C002", "n": "គោកក្រសាំង"}, {"k": "V005", "c": "C002", "n": "គោកច្រាប"}, {"k": "V006", "c": "C001", "n": "គោកទន្លាប់"}, {"k": "V007", "c": "C001", "n": "គោកព្នៅ"}, {"k": "V008", "c": "C002", "n": "គោកស្រុក"}, {"k": "V009", "c": "C001", "n": "ឃីឡិក"}, {"k": "V010", "c": "C002", "n": "ចំការចេក"}, {"k": "V011", "c": "C003", "n": "ចុងគោក"}, {"k": "V012", "c": "C001", "n": "ដងរុនកើត"}, {"k": "V013", "c": "C001", "n": "ដងរុនលិច"}, {"k": "V014", "c": "C002", "n": "តាចាន់"}, {"k": "V015", "c": "C003", "n": "តាឡំកណ្តាល"}, {"k": "V016", "c": "C003", "n": "តាឡំចុង"}, {"k": "V017", "c": "C002", "n": "តាអ៊ិន១"}, {"k": "V018", "c": "C002", "n": "តាអ៊ិន២"}, {"k": "V019", "c": "C001", "n": "ត្របែក"}, {"k": "V020", "c": "C001", "n": "ត្រាង"}, {"k": "V021", "c": "C001", "n": "បន្ទាយនាង"}, {"k": "V022", "c": "C003", "n": "បឹងឃ្លាំងកើត"}, {"k": "V023", "c": "C003", "n": "បឹងឃ្លាំងលិច"}, {"k": "V024", "c": "C003", "n": "បឹងវែង"}, {"k": "V025", "c": "C001", "n": "ពង្រ"}, {"k": "V026", "c": "C003", "n": "ព្រះស្រែ"}, {"k": "V027", "c": "C001", "n": "ព្រៃចង្ហាកើត"}, {"k": "V028", "c": "C001", "n": "ព្រៃចង្ហាលិច"}, {"k": "V030", "c": "C001", "n": "ភ្នំ"}, {"k": "V031", "c": "C001", "n": "សំរោងពេន"}, {"k": "V032", "c": "C002", "n": "ស្រះរាំង"}, {"k": "V033", "c": "C001", "n": "អូរធំ"}, {"k": "V034", "c": "C001", "n": "អូរអណ្តូងកណ្តាល"}, {"k": "V035", "c": "C001", "n": "អូរអណ្តូងកើត"}, {"k": "V036", "c": "C001", "n": "អូរអណ្តូងលិច"}]};
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').replace(/[\s\u200b-\u200d]/g,'').toLowerCase(),tc=s=>String(s||'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
 const show=(m,c)=>{const e=$('#msg');e.textContent=m;e.className=c;e.style.display='block';scrollTo(0,0)};
-const rpc=async(fn,b)=>{const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'HTTP '+r.status);return j};
-function img(src,max,q){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=src})}
-const file=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
-function fld([k,t,l,o]){const i=`id="f_${k}"`;return `<label for="f_${k}">${l}</label>`+(t==='sel'?`<select ${i}>${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select>`:t==='area'?`<textarea ${i} rows="2"></textarea>`:`<input ${i} type="${t}"${t==='tel'?' inputmode="tel"':''}>`)}
-function photos(){$('#pv').innerHTML=(orig?`<figure><img id="io" class="${pick==='orig'?'on':''}" src="${orig}">រូបដើម / Original</figure>`:'')+(pro?`<figure><img id="ip" class="${pick==='pro'?'on':''}" src="${pro}">ផ្លូវការ / Professional</figure>`:'');
- const a=$('#io'),b=$('#ip');if(a)a.onclick=()=>{pick='orig';photos()};if(b)b.onclick=()=>{pick='pro';photos()};$('#mk').style.display=AI&&orig?'block':'none'}
-async function init(){
- if(!CODE||!TOK){$('#app').textContent='តំណមិនត្រឹមត្រូវ / Invalid link';return}
- try{const d=await rpc('cvc_get',{p_code:CODE,p_token:TOK}),P=Object.assign({ph:d.ph},d.profile||{});orig=d.photo;has=!!d.photo;
-  $('#app').outerHTML=`<div class="card"><h2>${d.name||CODE}</h2><div class="ph" id="pv"></div>
-  <label>រូបថត / Photo</label><input id="pf" type="file" accept="image/*" capture="user">
-  <button class="s" id="mk" style="display:none">✨ រូបថតផ្លូវការ (អាវកូត + ក្រវ៉ាត់) / Make professional photo</button></div>
-  <div class="card">${F.map(fld).join('')}<button id="go">រក្សាទុក / Save</button></div>`;
-  F.forEach(f=>{const e=$('#f_'+f[0]);if(P[f[0]]!=null)e.value=P[f[0]]});photos();
-  $('#pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;orig=await img(await file(f),640,.78);pro=null;pick='orig';photos()};
-  $('#mk').onclick=async()=>{const b=$('#mk');b.disabled=true;b.textContent='កំពុងដំណើរការ… / Working… (~20s)';
-   try{const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await img(orig,640,.8)})}),j=await r.json();if(!j.image)throw new Error(j.error||'failed');pro=await img(j.image,640,.82);pick='pro';photos()}
-   catch(x){show('មិនអាចបំប្លែងរូបថត / Could not convert: '+x.message,'er')}b.disabled=false;b.textContent='✨ ម្តងទៀត / Try again'};
-  $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;const p={};F.forEach(f=>{p[f[0]]=$('#f_'+f[0]).value.trim()});
-   const ph=pick==='pro'?pro:orig;
-   try{await rpc('cvc_submit',{p_code:CODE,p_token:TOK,p_profile:p,p_photo:ph&&ph.startsWith('data:image/jpeg')?ph:null});show('✔ បានរក្សាទុក! សូមអរគុណ / Saved! Thank you','ok')}
-   catch(x){show('មានបញ្ហា / Error: '+x.message,'er')}b.disabled=false}
- }catch(e){$('#app').textContent='តំណមិនត្រឹមត្រូវ / Invalid link ('+e.message+')'}}
-init();
+const rpc=async(fn,b)=>{const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'HTTP '+r.status);return j};
+const rd=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+const img=(src,max,q)=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=src});
+const EDU=[['','—'],['primary','បឋម / Primary'],['lower','អនុវិទ្យាល័យ / Lower secondary'],['upper','វិទ្យាល័យ / Upper secondary'],['diploma','ជំនាញ / Diploma'],['degree','បរិញ្ញាបត្រ / Degree']],
+ SEX=[['','—'],['M','ប្រុស / M'],['F','ស្រី / F']],BANK=[['','—'],['ABA','ABA'],['Wing','Wing'],['ACLEDA','ACLEDA'],['Other','ផ្សេង / Other']];
+let GEO=FB,LIST=[],cur=null,tel='',P={},W={},IMG={},CH={};
+async function start(){try{const d=await rpc('cvc_find');LIST=d.list||[];if(d.geo&&d.geo.villages&&d.geo.villages.length)GEO=d.geo;search()}catch(e){$('#app').textContent='មានបញ្ហា / Error: '+e.message}}
+function search(){$('#app').innerHTML=`<h2>១. ស្វែងរកឈ្មោះរបស់អ្នក / Find your name</h2><input id="q" placeholder="វាយឈ្មោះជាខ្មែរ / Type your Khmer name" autocomplete="off"><div id="res"></div>`;
+ const q=$('#q'),f=()=>{const k=norm(q.value);$('#res').innerHTML=k?LIST.filter(x=>norm(x.n).includes(k)).slice(0,30).map(x=>`<button class="s" data-id="${esc(x.id)}">${esc(x.n)}<br><small style="color:var(--m)">${esc(vn(x.v))}</small></button>`).join('')||'<p style="color:var(--m)">រកមិនឃើញ / Not found — សូមទាក់ទងអ្នកសម្របសម្រួល</p>':''};
+ q.oninput=f;$('#res').onclick=e=>{const b=e.target.closest('button');if(b)phone(b.dataset.id)}}
+const vn=k=>{const v=GEO.villages.find(x=>x.k===k);return v?'ភូមិ'+v.n:''};
+function phone(id){cur=LIST.find(x=>x.id===id);$('#msg').style.display='none';$('#app').innerHTML=`<h2>២. បញ្ជាក់ថាជាអ្នក / Confirm it is you</h2><p><b>${esc(cur.n)}</b></p><label>លេខទូរស័ព្ទរបស់អ្នក / Your phone number</label><input id="tel" type="tel" inputmode="tel" placeholder="០៩…"><button id="go">បន្ត / Continue</button><button class="s" id="bk">← ត្រឡប់ក្រោយ / Back</button>`;
+ $('#bk').onclick=search;$('#go').onclick=async()=>{const b=$('#go');tel=$('#tel').value.trim();b.disabled=true;try{const d=await rpc('cvc_open',{p_code:cur.id,p_phone:tel});P=d.profile||{};W=d.wing||{};cur.ph=d.ph;cur.v=d.v||cur.v;IMG={main:d.photo,idf:d.idf,idb:d.idb};CH={};form()}catch(e){show(/mismatch/.test(e.message)?'លេខទូរស័ព្ទមិនត្រូវគ្នា / Phone number does not match our records.\nសូមទាក់ទងអ្នកសម្របសម្រួល / Please contact your coordinator.':'Error: '+e.message,'er')}b.disabled=false}}
+const wg=()=>({sex:W.sex||'',nameLatin:tc(W.acct_name),ph:W.phone||'',bank:W.ok?'Wing':'',acct:W.ok?(W.wing||''):''});
+function val(k){const own=k==='ph'?cur.ph:P[k];if(own!==undefined&&own!==null&&own!=='')return{v:own,w:0};const x=wg()[k];return x?{v:x,w:1}:{v:'',w:0}}
+function inp(k,l,type,req,o){const x=val(k),id='f_'+k,c=x.w?'wg':'';
+ const ctl=type==='sel'?`<select id="${id}" class="${c}">${o.map(a=>`<option value="${a[0]}"${a[0]===x.v?' selected':''}>${a[1]}</option>`).join('')}</select>`:`<input id="${id}" class="${c}" type="${type}"${type==='tel'?' inputmode="tel"':''} value="${esc(x.v)}">`;
+ return `<label for="${id}">${l}${req?' <b class="rq">*</b>':''}${x.w?' <span class="tag">ពី Wing · សូមពិនិត្យ / from Wing – please check</span>':''}</label>${ctl}`}
+function slot(k,l,cls,cap){return `<figure class="${cls||''}"><img id="i_${k}" ${IMG[k]?`src="${IMG[k]}"`:''} alt="">${l}<input type="file" accept="image/*" ${cap?`capture="${cap}"`:''} data-s="${k}"></figure>`}
+function form(){$('#msg').style.display='none';const vk=P.addrK||cur.v,v=GEO.villages.find(x=>x.k===vk)||{},ck=v.c||'';
+ $('#app').outerHTML=`<div id="app"><div class="card"><h2>${esc(cur.n)}</h2><p style="margin:0;font-size:14px;color:var(--m)">ពិនិត្យព័ត៌មាន កែប្រែបើមិនត្រឹមត្រូវ រួចចុចរក្សាទុក។<br>Please check, correct if needed, then Save. <span class="tag">ពណ៌លឿង = ពី Wing</span></p></div>
+ <div class="card"><h2>រូបថត និងអត្តសញ្ញាណប័ណ្ណ / Photos &amp; ID card</h2><div class="ph">${slot('main','រូបថតរបស់អ្នក * / Your photo *','main','user')}<div>${slot('idf','អត្តសញ្ញាណប័ណ្ណ (មុខ) * / ID card front *','','environment')}${slot('idb','ក្រោយ / back','','environment')}</div></div></div>
+ <div class="card"><h2>ព័ត៌មានផ្ទាល់ខ្លួន / Personal</h2>${inp('nameLatin','ឈ្មោះជាអក្សរឡាតាំង / Name (Latin)','text')}${inp('sex','ភេទ / Sex','sel',0,SEX)}${inp('dob','ថ្ងៃខែឆ្នាំកំណើត / Date of birth','date')}${inp('edu','កម្រិតវប្បធម៌ / Education','sel',1,EDU)}${inp('occupation','មុខរបរ / Occupation','text')}${inp('family','សមាជិកគ្រួសារ / Household members','number')}</div>
+ <div class="card"><h2>អាសយដ្ឋាន / Address <b class="rq">*</b></h2><label for="a_c">ឃុំ / Commune</label><select id="a_c"><option value="">—</option>${GEO.communes.map(c=>`<option value="${c.c}"${c.c===ck?' selected':''}>${c.n}</option>`).join('')}</select>
+ <label for="a_v">ភូមិ / Village</label><select id="a_v"></select><label for="a_d">ផ្ទះលេខ / ផ្លូវ (បើមាន) / House, street (optional)</label><input id="a_d" value="${esc(P.addrD||'')}"><div class="fix">ស្រុកមង្គលបុរី ខេត្តបន្ទាយមានជ័យ</div>${P.address&&!P.addrK?`<div class="fix">អាសយដ្ឋានចាស់ / Old: ${esc(P.address)}</div>`:''}</div>
+ <div class="card"><h2>ទំនាក់ទំនង / Contact</h2>${inp('ph','ទូរស័ព្ទ / Phone','tel',1)}${inp('ph2','ទូរស័ព្ទបន្ថែម / Second phone','tel')}${inp('telegram','Telegram / Facebook','text')}${inp('emerg','ទំនាក់ទំនងបន្ទាន់ (ឈ្មោះ + ទូរស័ព្ទ) / Emergency contact','text')}</div>
+ <div class="card"><h2>អត្តសញ្ញាណ និងធនាគារ / ID &amp; bank</h2>${inp('idNo','លេខអត្តសញ្ញាណប័ណ្ណ / ID card number','text',1)}${inp('bank','ធនាគារ / Bank','sel',1,BANK)}${inp('acct','លេខគណនី / Account number','text',1)}</div>
+ <div class="card"><button id="sv">រក្សាទុក / Save</button></div></div>`;
+ const fv=()=>{const c=$('#a_c').value;$('#a_v').innerHTML='<option value="">—</option>'+GEO.villages.filter(x=>x.c===c).map(x=>`<option value="${x.k}"${x.k===vk?' selected':''}>${x.n}</option>`).join('')};fv();$('#a_c').onchange=()=>{const o=vk;fv();$('#a_v').value=''};
+ document.querySelectorAll('.wg').forEach(e=>e.addEventListener('input',()=>e.classList.remove('wg')));
+ document.querySelectorAll('input[data-s]').forEach(e=>e.onchange=async()=>{const f=e.files[0];if(!f)return;const k=e.dataset.s;try{IMG[k]=await img(await rd(f),k==='main'?640:1000,k==='main'?.78:.72);CH[k]=1;$('#i_'+k).src=IMG[k]}catch(x){show('រូបថតមិនអាចប្រើបាន / Photo failed','er')}});
+ $('#sv').onclick=save}
+async function save(){const g=k=>($('#f_'+k).value||'').trim(),vk=$('#a_v').value,vv=GEO.villages.find(x=>x.k===vk),cm=GEO.communes.find(x=>x.c===$('#a_c').value);
+ const chk=[[IMG.main,'រូបថត / Photo'],[IMG.idf,'អត្តសញ្ញាណប័ណ្ណ (មុខ) / ID card front'],[vk,'ភូមិ / Village'],[g('ph').replace(/\D/g,'').length>=9,'ទូរស័ព្ទ / Phone'],[g('idNo'),'លេខអត្តសញ្ញាណប័ណ្ណ / ID number'],[g('bank'),'ធនាគារ / Bank'],[g('acct'),'លេខគណនី / Account'],[g('edu'),'កម្រិតវប្បធម៌ / Education']];
+ const miss=chk.filter(x=>!x[0]).map(x=>'• '+x[1]);document.querySelectorAll('.bad').forEach(e=>e.classList.remove('bad'));
+ if(miss.length){['ph','idNo','bank','acct','edu'].forEach(k=>{if(!g(k)||(k==='ph'&&g(k).replace(/\D/g,'').length<9))$('#f_'+k).classList.add('bad')});if(!vk)$('#a_v').classList.add('bad');show('សូមបំពេញ / Please complete:\n'+miss.join('\n'),'er');return}
+ const p={};['nameLatin','sex','dob','edu','occupation','family','ph','ph2','telegram','emerg','idNo','bank','acct'].forEach(k=>p[k]=g(k));
+ const d=($('#a_d').value||'').trim();p.addrD=d;p.addrK=vk;p.addrV=vv.n;p.addrC=cm?cm.n:'';p.address=(d?d+' ':'')+'ភូមិ'+vv.n+' ឃុំ'+(cm?cm.n:'')+' ស្រុកមង្គលបុរី ខេត្តបន្ទាយមានជ័យ';
+ const b=$('#sv');b.disabled=true;
+ try{await rpc('cvc_save',{p_code:cur.id,p_phone:tel,p_profile:p,p_photo:CH.main?IMG.main:null,p_idf:CH.idf?IMG.idf:null,p_idb:CH.idb?IMG.idb:null});CH={};show('✔ បានរក្សាទុក! សូមអរគុណ / Saved! Thank you','ok')}
+ catch(x){show('មានបញ្ហា / Error: '+x.message,'er')}b.disabled=false}
+start();
 </script></body></html>
