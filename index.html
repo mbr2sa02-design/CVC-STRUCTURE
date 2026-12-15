@@ -759,6 +759,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}dialog h3{margin:0 0 12px}dialog .lbl
     <div><h1 id="ttl"></h1><small id="stl"></small></div>
     <div class="sp"></div>
     <div class="seg" id="langseg"><button data-act="lang" data-v="km">ខ្មែរ</button><button data-act="lang" data-v="en">EN</button></div>
+    <button class="btn" data-act="cloud" id="bCloud"></button>
     <button class="btn" data-act="backup" id="bBackup"></button>
     <button class="btn pri" data-act="export" id="bExport"></button>
   </div>
@@ -879,7 +880,7 @@ let S=(()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v=
 let UI={tab:'over',village:null,commune:'',view:'here',q:'',filter:'all',pshow:'sel',prof:null,mapV:'',placing:'',mapView:null,map:{color:'cvc',rc:true,sp:true,infra:true,circle:false,vc:false},tool:'',tmp:null,pinRc:'',itype:'',pinq:'',myloc:null};
 let PH={},MAP=null,PMAP=null;UI.base='Street';
 let _c=null;
-function save(){_c=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(t('saved_err'))}}
+function save(){_c=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(t('saved_err'))}try{syncSoon()}catch(e){}}
 
 /* ================= Helpers ================= */
 const $=(s,r=document)=>r.querySelector(s);
@@ -1052,7 +1053,7 @@ async function backup(){let photos=[];try{photos=await idbAll()}catch(e){}downlo
 
 /* ================= Views ================= */
 function head(){
- $('#ttl').textContent=t('title');$('#stl').textContent=t('subtitle');$('#bBackup').textContent=t('backup');$('#bExport').textContent=t('export');
+ $('#ttl').textContent=t('title');$('#stl').textContent=t('subtitle');$('#bBackup').textContent=t('backup');$('#bExport').textContent=t('export');try{cloudBtn()}catch(e){}
  document.documentElement.lang=S.settings.lang;
  document.querySelectorAll('#langseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.settings.lang));
  const tabs=[['over','tab_over'],['setup','tab_setup'],['space','tab_space'],['cvc','tab_cvc'],['alloc','tab_alloc'],['prof','tab_prof'],['map','tab_map'],['cdg','tab_cdg'],['guide','tab_guide']];
@@ -1097,7 +1098,7 @@ views.setup=function(){
  const st=['sponsored','unsponsored','hold','other'].map(k=>`<label class="row" style="gap:6px"><input type="checkbox" data-chg="stat" data-k="${k}" ${s.statuses[k]?'checked':''}> ${t('s_'+k)} <span class="muted tiny">(${fmt(cnt[k]||0)})</span></label>`).join('');
  const cr=S.criteria.map((k,i)=>`<div class="row" style="margin-bottom:6px"><input style="flex:2;min-width:160px" value="${esc(k.km)}" data-chg="crit" data-i="${i}" data-f="km" placeholder="ខ្មែរ"><input style="flex:2;min-width:160px" value="${esc(k.en)}" data-chg="crit" data-i="${i}" data-f="en" placeholder="English"><label class="row" style="gap:4px"><input type="checkbox" data-chg="crit" data-i="${i}" data-f="req" ${k.req?'checked':''}>${t('req')}</label><button class="btn sm danger" data-act="critdel" data-i="${i}">${t('del')}</button></div>`).join('');
  const i=S.imp,dq=i?`<div class="note info"><b>${t('dq')}</b> — RC ${fmt(i.rc)} · duplicate removed ${i.dups} · RC without CVC ${i.noCvc} · hold ${i.hold} · no status ${i.noStatus}</div>`:'';
- return importCard()+dq+`<div class="card"><h2>${t('rules')}</h2><p class="sub">${t('imp_empty')==''?'':''}</p>
+ return cloudCard()+importCard()+dq+`<div class="card"><h2>${t('rules')}</h2><p class="sub">${t('imp_empty')==''?'':''}</p>
  <div class="fields">${num('target','r_target',1)}${num('min','r_min')}${num('max','r_max')}${num('maxMin','r_time')}${num('speed','m_speed')}${num('detour','m_detour')}${num('ageMin','r_age')}<label class="lbl">&nbsp;<input type="number" min="0" data-chg="set" data-k="ageMax" value="${s.ageMax}"></label>${num('volAgeMin','r_vage')}<label class="lbl">&nbsp;<input type="number" min="0" data-chg="set" data-k="volAgeMax" value="${s.volAgeMax}"></label>${num('maxDays','r_maxdays')}<label class="lbl">${t('r_slotmode')}<select data-chg="slotmode"><option value="rc" ${s.slotMode!=='fixed'?'selected':''}>${t('sm_rc')}</option><option value="fixed" ${s.slotMode==='fixed'?'selected':''}>${t('sm_fixed')}</option></select></label></div>
  <label class="lbl" style="margin-top:12px">${t('m_tile')}<input style="width:100%" data-chg="settext" data-k="tileUrl" value="${esc(s.tileUrl||'')}" placeholder="https://tiles.example.com/{z}/{x}/{y}.png?key=YOUR_KEY"></label>
  <label class="row" style="margin-top:12px;gap:6px"><input type="checkbox" data-chg="unk" ${s.unknownOK?'checked':''}> ${t('r_unk')}</label>
@@ -1468,8 +1469,8 @@ const A={
   try{await pushPin('deleteInfrastructure',{id:i.id,lat:String(i.ll[0]),lng:String(i.ll[1])},INFRA_API);S.infra.splice(+e.dataset.i,1);save();render()}catch(err){alert(err.message)}},
  msync:()=>ask(t('m_sync'),`<label class="lbl">${t('m_user')}<input name="u" required value="${esc(S.settings.mapUser||'')}" autocomplete="username"></label><label class="lbl">${t('m_pin')}<input name="p" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label>`,async o=>{toast(t('m_syncing'));try{const r=await syncMapping(o.u.trim(),o.p.trim());render();toast(t('m_srep',{p:r.p,a:r.a,b:r.b,c:r.c,s:r.s}))}catch(err){alert(t('m_syncerr')+err.message)}}),unplace:()=>{UI.placing='';render()},mclear:()=>{if(confirm(t('m_clear')+'?')){S.rcs.forEach(r=>{delete r.ll});S.infra=[];save();render()}},
  zoom:e=>{const o=((PH[e.dataset.c]||{}).docs||[]).find(d=>d.k===e.dataset.k);if(o){const d=$('#dlg');d.innerHTML=`<form method="dialog"><img src="${o.data}" style="width:100%;border-radius:8px"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn">${t('p_close')}</button></div></form>`;d.onclose=null;d.showModal()}},
- pmaindel:async e=>{await idbDel(e.dataset.c+'|main');if(PH[e.dataset.c])PH[e.dataset.c].main=null;renderProf();render()},
- pdocdel:async e=>{await idbDel(e.dataset.k);const p=PH[e.dataset.c];if(p)p.docs=p.docs.filter(d=>d.k!==e.dataset.k);renderProf()},
+ pmaindel:async e=>{await idbDel(e.dataset.c+'|main');photoDel(e.dataset.c+'|main');if(PH[e.dataset.c])PH[e.dataset.c].main=null;renderProf();render()},
+ pdocdel:async e=>{await idbDel(e.dataset.k);photoDel(e.dataset.k);const p=PH[e.dataset.c];if(p)p.docs=p.docs.filter(d=>d.k!==e.dataset.k);renderProf()},
  lang:e=>{S.settings.lang=e.dataset.v;save();render()},
  go:e=>{UI.village=e.dataset.v;UI.tab='alloc';UI.view='here';render()},
  backup:()=>backup(),export:()=>exportXlsx(),
@@ -1491,7 +1492,7 @@ const A={
  routedel:e=>{delete S.routes[e.dataset.v][e.dataset.s];save();render()},
  bulk:()=>{const m=+$('#bulkMin').value;S.geo.villages.forEach(v=>{const p=S.primary[v.c];if(p&&(S.routes[v.c]||{})[p]==null)(S.routes[v.c]=S.routes[v.c]||{})[p]=m});save();render()},
  resetsel:()=>{if(confirm(t('confirm_reset'))){S.cvcs.forEach(c=>c.dec='cand');S.rcs.forEach(r=>{r.as=null;r.lk=false;r.inc=null;r.mo=null});save();render()}},
- clearall:()=>{if(confirm(t('confirm_clear'))){const l=S.settings.lang;S=fresh();S.settings.lang=l;UI.village=null;try{idbClear()}catch(x){};PH={};save();render()}}
+ clearall:()=>{if(confirm(t('confirm_clear')+(SYN.cfg.refresh?'\n\n'+t('cl_clear_note'):''))){const l=S.settings.lang;S=fresh();S.settings.lang=l;UI.village=null;try{idbClear()}catch(x){};PH={};syncReset();persist();render();if(SYN.cfg.refresh)syncNow(true)}}
 };
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-act]');if(e&&A[e.dataset.act]){ev.stopPropagation();A[e.dataset.act](e)}});
 document.addEventListener('input',ev=>{const e=ev.target;if(e.id==='q'){UI.q=e.value;render()}if(e.id==='pinq'){UI.pinq=e.value;pinSearch(e.value)}});
@@ -1499,9 +1500,9 @@ const CH={
  vsel:e=>{UI.village=e.value;render()},
  mapv:e=>{UI.mapV=e.value;UI.mapView=null;render()},mplace:e=>{UI.placing=e.value;render()},mlayer:e=>{UI.map[e.dataset.k]=e.checked;render()},
  pf:e=>{const code=e.dataset.c,k=e.dataset.k,v=e.type==='checkbox'?e.checked:e.value;if(k==='ph')cvcBy(code).ph=v;else{(S.profiles[code]=S.profiles[code]||{})[k]=v}save();const pc=$('#pcomp');if(pc)pc.textContent=comp(code);const gp=$('#gpanel');if(gp)gp.innerHTML=guidInner(code)},
- pcap:async e=>{const o=((PH[e.dataset.c]||{}).docs||[]).find(d=>d.k===e.dataset.k);if(o){o.cap=e.value;try{await idbPut(o)}catch(x){}}},
- pmain:async e=>{const f=e.files[0];if(!f)return;try{const data=await readImg(f,640,.78),o={k:e.dataset.c+'|main',code:e.dataset.c,kind:'main',data};await idbPut(o);(PH[o.code]=PH[o.code]||{main:null,docs:[]}).main=o;renderProf();render()}catch(x){toast(t('p_photo_fail'))}e.value=''},
- pdoc:async e=>{const code=e.dataset.c;try{for(const f of e.files){const data=await readImg(f,1000,.72),o={k:code+'|d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),code,kind:'doc',cap:'',data};await idbPut(o);(PH[code]=PH[code]||{main:null,docs:[]}).docs.push(o)}renderProf()}catch(x){toast(t('p_photo_fail'))}e.value=''},slots:e=>{const v=e.dataset.v,n=+e.value;S.slots=S.slots||{};S.slots[v]=n;const sel=S.cvcs.filter(c=>c.v===v&&c.dec==='sel');sel.slice(n).forEach(c=>{releaseCvc(c.c);c.dec='res'});save();render()},commune:e=>{UI.commune=e.value;render()},
+ pcap:async e=>{const o=((PH[e.dataset.c]||{}).docs||[]).find(d=>d.k===e.dataset.k);if(o){o.cap=e.value;try{await idbPut(o);photoDirty(o.k)}catch(x){}}},
+ pmain:async e=>{const f=e.files[0];if(!f)return;try{const data=await readImg(f,640,.78),o={k:e.dataset.c+'|main',code:e.dataset.c,kind:'main',data};await idbPut(o);photoDirty(o.k);(PH[o.code]=PH[o.code]||{main:null,docs:[]}).main=o;renderProf();render()}catch(x){toast(t('p_photo_fail'))}e.value=''},
+ pdoc:async e=>{const code=e.dataset.c;try{for(const f of e.files){const data=await readImg(f,1000,.72),o={k:code+'|d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),code,kind:'doc',cap:'',data};await idbPut(o);photoDirty(o.k);(PH[code]=PH[code]||{main:null,docs:[]}).docs.push(o)}renderProf()}catch(x){toast(t('p_photo_fail'))}e.value=''},slots:e=>{const v=e.dataset.v,n=+e.value;S.slots=S.slots||{};S.slots[v]=n;const sel=S.cvcs.filter(c=>c.v===v&&c.dec==='sel');sel.slice(n).forEach(c=>{releaseCvc(c.c);c.dec='res'});save();render()},commune:e=>{UI.commune=e.value;render()},
  set:e=>{S.settings[e.dataset.k]=Math.max(0,+e.value||0);if(S.settings.target<1)S.settings.target=1;save();render()},
  settext:e=>{S.settings[e.dataset.k]=e.value.trim();save()},
  unk:e=>{S.settings.unknownOK=e.checked;save();render()},
@@ -1762,10 +1763,187 @@ A.gexp=()=>{const wb=XLSX.utils.book_new();guideSheets((n,a)=>XLSX.utils.book_ap
 document.addEventListener('change',async ev=>{const e=ev.target;
  if(e.id==='fileX'&&e.files[0]){try{await importXlsx(e.files[0]);toast(t('imp_done'));render()}catch(err){alert(err.message)}e.value='';return}
  if(e.id==='filePts'&&e.files[0]){try{const r=await importPoints(e.files[0]);render();toast(t('m_rep',{a:r.a,b:r.b,c:r.c}))}catch(err){alert(err.message)}e.value='';return}
- if(e.id==='fileJ'&&e.files[0]){try{const x=JSON.parse(await e.files[0].text());if(x.v!==1)throw new Error('Bad backup');const f=fresh(),ph=Array.isArray(x.photos)?x.photos:null;delete x.photos;S=Object.assign(f,x,{settings:Object.assign(f.settings,x.settings)});save();if(ph){await idbClear();for(const o of ph)await idbPut(o)}await loadPhotos();render()}catch(err){alert(err.message)}e.value='';return}
+ if(e.id==='fileJ'&&e.files[0]){try{const x=JSON.parse(await e.files[0].text());if(x.v!==1)throw new Error('Bad backup');if(SYN.cfg.refresh&&!confirm(t('cl_restore_note')))throw new Error(t('cancel'));const f=fresh(),ph=Array.isArray(x.photos)?x.photos:null;delete x.photos;S=Object.assign(f,x,{settings:Object.assign(f.settings,x.settings)});save();if(ph){await idbClear();for(const o of ph)await idbPut(o)}await loadPhotos();render();if(SYN.cfg.refresh)syncNow(true,'local')}catch(err){alert(err.message)}e.value='';return}
  const f=e.dataset&&CH[e.dataset.chg];if(f)f(e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.prof&&!$('#dlg').open){UI.prof=null;renderProf();render()}});
+
+/* ================= Supabase cloud sync (REST, no extra library) =================
+   Tables: cvc_kv (settings & small slices), cvc_rcs, cvc_cvcs, cvc_profiles, cvc_photos.
+   Offline-first: the browser copy stays; changes are pushed row-by-row, remote changes pulled when local row untouched. */
+Object.assign(T,{
+ cl_btn:["ពពក","Cloud"],cl_title:["មូលដ្ឋានទិន្នន័យ Supabase (ពពក)","Supabase database (cloud)"],
+ cl_sub:["រក្សាទុក និងចែករំលែកទិន្នន័យ (RC, CVC, ប្រវត្តិរូប, រូបថត, ការកំណត់) រវាងឧបករណ៍ទាំងអស់។ ច្បាប់ចម្លងនៅតែមានក្នុងកម្មវិធីរុករកសម្រាប់ប្រើពេលគ្មានអ៊ីនធឺណិត ហើយធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិ។","Saves and shares all data (RC, CVC, profiles, photos, settings) across devices. A copy stays in the browser for offline use and syncs automatically."],
+ cl_off:["មិនទាន់ភ្ជាប់","Not connected"],cl_last:["ចុងក្រោយ","Last"],
+ cl_s_off:["មិនទាន់ភ្ជាប់","Not connected"],cl_s_ok:["បានធ្វើសមកាលកម្ម","Synced"],cl_s_sync:["កំពុងធ្វើសមកាលកម្ម…","Syncing…"],cl_s_err:["មានបញ្ហា","Error"],cl_s_pend:["រង់ចាំរក្សាទុក","Pending"],cl_s_offline:["គ្មានអ៊ីនធឺណិត","Offline"],
+ cl_sync:["ធ្វើសមកាលកម្មឥឡូវនេះ","Sync now"],cl_up:["ផ្ញើឧបករណ៍នេះទៅពពក (ជំនួស)","Upload this device → cloud (overwrite)"],cl_down:["ទាញពីពពក (ពពកឈ្នះ)","Download cloud → this device (cloud wins)"],cl_out:["ចាកចេញ","Sign out"],
+ cl_pw:["ពាក្យសម្ងាត់","Password"],cl_connect:["ភ្ជាប់ និងធ្វើសមកាលកម្ម","Connect & sync"],
+ cl_pend:["មាន {n} ជួរត្រូវលុបពីពពក — ចុច «ធ្វើសមកាលកម្មឥឡូវនេះ» ដើម្បីបញ្ជាក់។","{n} rows are waiting to be deleted from the cloud — press “Sync now” to confirm."],
+ cl_delq:["លុប {n} ជួរចេញពីមូលដ្ឋានទិន្នន័យពពក?","Delete {n} rows from the cloud database?"],
+ cl_upq:["ជំនួសទិន្នន័យក្នុងពពកដោយទិន្នន័យរបស់ឧបករណ៍នេះ?","Replace the cloud data with this device's data?"],cl_downq:["ជំនួសទិន្នន័យក្នុងឧបករណ៍នេះដោយទិន្នន័យពីពពក?","Replace this device's data with the cloud data?"],
+ cl_clear_note:["មានតែឧបករណ៍នេះប៉ុណ្ណោះដែលត្រូវលុប — ទិន្នន័យក្នុងពពកនៅដដែល ហើយនឹងត្រូវទាញមកវិញ។","Only this device is cleared — cloud data stays and will be downloaded again."],
+ cl_restore_note:["ការស្តារនេះនឹងជំនួសមូលដ្ឋានទិន្នន័យពពកផងដែរ។ បន្តទេ?","Restoring will also overwrite the cloud database. Continue?"],
+ cl_conf:["{n} ជួរ៖ កំណែរបស់អ្នកជំនួសការកែប្រែរបស់អ្នកដទៃ","{n} rows: your version replaced someone else's edit"],
+ cl_need:["បំពេញ URL, Key, អ៊ីមែល និងពាក្យសម្ងាត់","Fill in URL, key, email and password"]});
+
+const SB_DEFAULT={url:'',key:''};   /* optional: paste your project URL + anon key here so every device is pre-filled */
+const SBK='mbr2_cvc_sb_v1',SBS='mbr2_cvc_sb_snap_v1';
+const SYN={cfg:Object.assign({url:SB_DEFAULT.url,key:SB_DEFAULT.key,access:'',refresh:'',exp:0,email:''},(()=>{try{return JSON.parse(localStorage.getItem(SBK)||'{}')}catch(e){return {}}})()),
+ snap:{},psnap:{},pdirty:[],pdel:[],sig:'',busy:false,timer:null,pending:false,state:'off',msg:'',last:null,pendDel:0};
+try{const x=JSON.parse(localStorage.getItem(SBS)||'{}');SYN.snap=x.snap||{};SYN.psnap=x.psnap||{};SYN.pdirty=x.pdirty||[];SYN.pdel=x.pdel||[];SYN.sig=x.sig||'';SYN.last=x.last||null}catch(e){}
+if(SYN.cfg.refresh)SYN.state='ok';
+const cfgSave=()=>{try{localStorage.setItem(SBK,JSON.stringify(SYN.cfg))}catch(e){}};
+const snapSave=()=>{try{localStorage.setItem(SBS,JSON.stringify({snap:SYN.snap,psnap:SYN.psnap,pdirty:SYN.pdirty,pdel:SYN.pdel,sig:SYN.sig,last:SYN.last}))}catch(e){}};
+function syncReset(){SYN.snap={};SYN.psnap={};SYN.pdirty=[];SYN.pdel=[];SYN.sig='';snapSave()}
+function persist(){_c=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* canonical JSON + hash (key order must not matter: Postgres jsonb reorders keys) */
+function cj(x){if(x===null||typeof x!=='object')return JSON.stringify(x);if(Array.isArray(x))return '['+x.map(cj).join(',')+']';return '{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(x[k])).join(',')+'}'}
+function hsh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+
+/* ---- REST helpers ---- */
+const TB={cvc_kv:{pk:'k',col:'v',p:'kv:'},cvc_rcs:{pk:'id',col:'data',p:'rc:'},cvc_cvcs:{pk:'id',col:'data',p:'cv:'},cvc_profiles:{pk:'id',col:'data',p:'pf:'}};
+const TBP=Object.fromEntries(Object.entries(TB).map(([k,v])=>[v.p,k]));
+function sbStore(d){const c=SYN.cfg;c.access=d.access_token;c.refresh=d.refresh_token;c.exp=Date.now()+(d.expires_in||3600)*1000;if(d.user&&d.user.email)c.email=d.user.email;cfgSave()}
+async function sbAuth(grant,body){const c=SYN.cfg;const r=await fetch(c.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.message||'Auth failed'),{auth:true});sbStore(d)}
+async function sbTok(){const c=SYN.cfg;if(!c.refresh)throw Object.assign(new Error('Not signed in'),{auth:true});if(!c.access||Date.now()>c.exp-60000)await sbAuth('refresh_token',{refresh_token:c.refresh});return c.access}
+async function sbReq(path,opt){opt=opt||{};const c=SYN.cfg;const tok=await sbTok();
+ const r=await fetch(c.url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:c.key,Authorization:'Bearer '+tok},opt.headers||{})}));
+ if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.message||j.hint||m}catch(e){}throw new Error(m)}return r}
+async function sbAll(tb,sel,pk){const out=[];for(let from=0;;from+=1000){const r=await sbReq(tb+'?select='+encodeURIComponent(sel)+'&order='+pk,{headers:{'Range-Unit':'items',Range:from+'-'+(from+999)}});const j=await r.json();out.push(...j);if(j.length<1000)break}return out}
+async function remoteSig(){const tbs=[...Object.keys(TB),'cvc_photos'];const a=await Promise.all(tbs.map(async tb=>{const r=await sbReq(tb+'?select=updated_at&order=updated_at.desc&limit=1',{headers:{Prefer:'count=exact'}});const j=await r.json();return (j[0]?j[0].updated_at:'')+'/'+((r.headers.get('content-range')||'').split('/')[1]||'')}));return a.join('|')}
+
+/* ---- local rows ---- */
+const KV_KEYS=['settings','criteria','geo','spaces','primary','routes','slots','guide','infra','vcent','bgeo','imp','mapSync'];
+const LOCAL_SET=['lang','mapUser','tileUrl','tileAttr'];
+function kvVal(k){if(k==='settings'){const o=Object.assign({},S.settings);LOCAL_SET.forEach(x=>delete o[x]);return o}return S[k]}
+function localRows(){const m={};
+ KV_KEYS.forEach(k=>{const v=kvVal(k);if(v!==undefined)m['kv:'+k]={t:'cvc_kv',id:k,val:v}});
+ S.rcs.forEach(r=>m['rc:'+r.id]={t:'cvc_rcs',id:r.id,val:r});
+ S.cvcs.forEach(c=>m['cv:'+c.c]={t:'cvc_cvcs',id:c.c,val:c});
+ for(const k in S.profiles)m['pf:'+k]={t:'cvc_profiles',id:k,val:S.profiles[k]};
+ return m}
+const rowOf=l=>{const d=TB[l.t];return {[d.pk]:l.id,[d.col]:l.val}};
+function hasLocal(){const loc=localRows();for(const k in loc)if(SYN.snap[k]!==hsh(cj(loc[k].val)))return true;for(const k in SYN.snap)if(!loc[k]&&k.slice(0,2)!=='kv')return true;return SYN.pdirty.length>0||SYN.pdel.length>0}
+
+/* ---- pull ---- */
+async function pullAll(policy){
+ const rem={};
+ for(const tb in TB){const d=TB[tb];const rows=await sbAll(tb,d.pk+','+d.col,d.pk);for(const r of rows){const val=r[d.col];rem[d.p+r[d.pk]]={h:hsh(cj(val)),val}}}
+ const loc=localRows();let changed=0,conf=0;const todel=[];
+ const idx={rc:new Map(S.rcs.map((r,i)=>[r.id,i])),cv:new Map(S.cvcs.map((c,i)=>[c.c,i]))};const rmRc=new Set(),rmCv=new Set();
+ const apply=(key,r)=>{const p=key.slice(0,2),id=key.slice(3);
+  if(p==='kv'){if(id==='settings')S.settings=Object.assign({},S.settings,r.val||{});else if(r.val!==null)S[id]=r.val}
+  else if(p==='rc'){const i=idx.rc.get(id);if(i==null){S.rcs.push(r.val);idx.rc.set(id,S.rcs.length-1)}else S.rcs[i]=r.val;rmRc.delete(id)}
+  else if(p==='cv'){const i=idx.cv.get(id);if(i==null){S.cvcs.push(r.val);idx.cv.set(id,S.cvcs.length-1)}else S.cvcs[i]=r.val;rmCv.delete(id)}
+  else if(p==='pf')S.profiles[id]=r.val};
+ const drop=key=>{const p=key.slice(0,2),id=key.slice(3);if(p==='rc')rmRc.add(id);else if(p==='cv')rmCv.add(id);else if(p==='pf')delete S.profiles[id]};
+ for(const key in rem){const r=rem[key],l=loc[key],sh=SYN.snap[key],isKv=key.slice(0,2)==='kv';
+  if(l){const lh=hsh(cj(l.val));
+   if(lh===r.h){SYN.snap[key]=r.h;continue}
+   if(sh===undefined){if(policy!=='local'){apply(key,r);SYN.snap[key]=r.h;changed++}}   /* first contact: cloud wins */
+   else if(lh===sh){apply(key,r);SYN.snap[key]=r.h;changed++}                          /* only remote changed */
+   else if(r.h!==sh)conf++;                                                             /* both changed: local wins, pushed below */
+  }else{
+   if(!isKv&&((sh!==undefined&&r.h===sh)||policy==='local'))todel.push(key);            /* deleted on this device */
+   else{apply(key,r);SYN.snap[key]=r.h;changed++}}}
+ for(const key in loc){if(rem[key])continue;const sh=SYN.snap[key];if(sh===undefined&&policy!=='remote')continue;
+  if(key.slice(0,2)!=='kv'&&policy!=='local'&&(policy==='remote'||hsh(cj(loc[key].val))===sh)){drop(key);delete SYN.snap[key];changed++}   /* deleted in cloud */
+  else delete SYN.snap[key]}                                                           /* local edit wins: re-create */
+ if(rmRc.size)S.rcs=S.rcs.filter(r=>!rmRc.has(r.id));if(rmCv.size)S.cvcs=S.cvcs.filter(c=>!rmCv.has(c.c));
+ if(changed)persist();
+ return {changed,conf,todel,rem}}
+
+/* ---- push ---- */
+async function pushAll(manual,pr){
+ const loc=localRows(),up={};let n=0;
+ for(const key in loc){const h=hsh(cj(loc[key].val));if(SYN.snap[key]!==h)(up[loc[key].t]=up[loc[key].t]||[]).push({key,h,row:rowOf(loc[key])})}
+ for(const key of Object.keys(SYN.snap))if(!loc[key]&&!pr.rem[key])delete SYN.snap[key];
+ let dels=pr.todel;SYN.pendDel=0;
+ if(dels.length>20&&!(manual&&confirm(t('cl_delq',{n:dels.length})))){SYN.pendDel=dels.length;dels=[]}
+ for(const tb in up){const d=TB[tb],arr=up[tb];for(let i=0;i<arr.length;i+=300){const ch=arr.slice(i,i+300);
+  await sbReq(tb+'?on_conflict='+d.pk,{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(ch.map(x=>x.row))});
+  ch.forEach(x=>SYN.snap[x.key]=x.h);n+=ch.length;snapSave()}}
+ const g={};dels.forEach(k=>{const tb=TBP[k.slice(0,3)];(g[tb]=g[tb]||[]).push(k.slice(3))});
+ for(const tb in g){const d=TB[tb],ids=g[tb];for(let i=0;i<ids.length;i+=80){const ch=ids.slice(i,i+80);
+  const q='('+ch.map(x=>'"'+x.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"').join(',')+')';
+  await sbReq(tb+'?'+d.pk+'=in.'+encodeURIComponent(q),{method:'DELETE'});ch.forEach(id=>delete SYN.snap[d.p+id]);snapSave()}}
+ return n}
+
+/* ---- photos (IndexedDB <-> cvc_photos) ---- */
+const idbPutRaw=o=>idbTx('readwrite',s=>s.put(o)),idbDelRaw=k=>idbTx('readwrite',s=>s.delete(k));
+function photoDirty(k){SYN.pdel=SYN.pdel.filter(x=>x!==k);if(!SYN.pdirty.includes(k))SYN.pdirty.push(k);snapSave();syncSoon()}
+function photoDel(k){SYN.pdirty=SYN.pdirty.filter(x=>x!==k);if(!SYN.pdel.includes(k))SYN.pdel.push(k);snapSave();syncSoon()}
+async function syncPhotos(){
+ const rem=await sbAll('cvc_photos','k,updated_at','k'),rmap=new Map(rem.map(r=>[r.k,r.updated_at]));
+ const keys=await idbTx('readonly',s=>s.getAllKeys()),lset=new Set(keys);let ch=false;
+ for(const k of keys)if(SYN.psnap[k]===undefined&&!rmap.has(k)&&!SYN.pdirty.includes(k)&&!SYN.pdel.includes(k))SYN.pdirty.push(k);
+ for(const k of [...SYN.pdirty]){const o=await idbTx('readonly',s=>s.get(k));
+  if(!o){SYN.pdirty=SYN.pdirty.filter(x=>x!==k);continue}
+  const r=await sbReq('cvc_photos?on_conflict=k&select=k,updated_at',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({k:o.k,code:o.code,kind:o.kind,cap:o.cap||'',data:o.data})});
+  const j=await r.json();SYN.psnap[k]=j[0].updated_at;rmap.set(k,j[0].updated_at);SYN.pdirty=SYN.pdirty.filter(x=>x!==k);snapSave()}
+ for(const k of [...SYN.pdel]){await sbReq('cvc_photos?k=eq.'+encodeURIComponent(k),{method:'DELETE'});delete SYN.psnap[k];rmap.delete(k);SYN.pdel=SYN.pdel.filter(x=>x!==k);snapSave()}
+ for(const [k,u] of rmap){if(SYN.pdirty.includes(k)||SYN.pdel.includes(k))continue;
+  if(lset.has(k)&&SYN.psnap[k]===u)continue;
+  const r=await sbReq('cvc_photos?k=eq.'+encodeURIComponent(k)+'&select=k,code,kind,cap,data,updated_at');const j=await r.json();
+  if(j[0]){await idbPutRaw({k:j[0].k,code:j[0].code,kind:j[0].kind,cap:j[0].cap||'',data:j[0].data});SYN.psnap[k]=j[0].updated_at;ch=true;snapSave()}}
+ for(const k of keys)if(SYN.psnap[k]!==undefined&&!rmap.has(k)&&!SYN.pdirty.includes(k)){await idbDelRaw(k);delete SYN.psnap[k];ch=true}
+ if(ch)await loadPhotos()}
+
+/* ---- orchestration ---- */
+function status(state,msg){SYN.state=state;SYN.msg=msg||'';cloudBtn();const e=$('#sbstat');if(e)e.innerHTML=statHtml()}
+function cloudBtn(){const b=$('#bCloud');if(!b)return;const ic={off:'☁',ok:'☁ ✓',sync:'☁ ⟳',err:'☁ ⚠',pend:'☁ …',offline:'☁ ✕'}[SYN.state]||'☁';b.textContent=ic+' '+t('cl_btn');b.title=SYN.msg||t('cl_s_'+SYN.state)}
+function statHtml(){const c=SYN.cfg;let h;
+ if(!c.refresh)h=`<span class="chip c-mute">${t('cl_off')}</span>`;
+ else h=`<span class="chip ${SYN.state==='err'?'c-bad':SYN.state==='ok'?'c-ok':'c-info'}">${esc(c.email)} · ${t('cl_s_'+SYN.state)}</span>`;
+ if(SYN.last)h+=` <span class="muted tiny">${t('cl_last')}: ${new Date(SYN.last).toLocaleTimeString()}</span>`;
+ if(SYN.msg&&SYN.state==='err')h+=`<div class="tiny" style="margin-top:4px;color:var(--bad)">${esc(SYN.msg)}</div>`;else if(SYN.msg)h+=`<div class="tiny muted" style="margin-top:4px">${esc(SYN.msg)}</div>`;
+ if(SYN.pendDel)h+=`<div class="note warn" style="margin-top:6px">${t('cl_pend',{n:SYN.pendDel})}</div>`;
+ return h}
+function syncSoon(ms){if(!SYN.cfg.refresh)return;clearTimeout(SYN.timer);if(!SYN.busy&&SYN.state==='ok')status('pend');SYN.timer=setTimeout(()=>syncNow(false),ms||2000)}
+function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){SYN.rerender=true;return}SYN.rerender=false;if(UI.prof)renderProf();render()}
+document.addEventListener('focusout',()=>{if(SYN.rerender)setTimeout(softRender,300)});
+async function syncNow(manual,policy){
+ if(!SYN.cfg.refresh)return;
+ if(SYN.busy){SYN.pending=true;return}
+ if(!navigator.onLine){status('offline');return}
+ SYN.busy=true;clearTimeout(SYN.timer);status('sync');
+ try{
+  if(policy==='local'){SYN.snap={};SYN.psnap={};SYN.pdirty=await idbTx('readonly',s=>s.getAllKeys())}
+  else if(policy==='remote'){SYN.snap={}}
+  const sig=await remoteSig();
+  if(!manual&&!policy&&sig===SYN.sig&&!hasLocal()){SYN.last=Date.now();snapSave();status('ok');return}
+  const pr=await pullAll(policy);const n=await pushAll(manual,pr);await syncPhotos();
+  SYN.sig=await remoteSig();SYN.last=Date.now();snapSave();
+  status('ok',(pr.conf?t('cl_conf',{n:pr.conf})+' · ':'')+'↓'+pr.changed+' ↑'+n);
+  if(pr.changed)softRender();
+ }catch(e){
+  if(e.auth){SYN.cfg.access='';SYN.cfg.refresh='';cfgSave();status('err',e.message);if(UI.tab==='setup')render()}
+  else if(/fetch|network|load failed/i.test(e.message))status('offline',e.message);
+  else status('err',e.message)}
+ finally{SYN.busy=false;if(SYN.pending){SYN.pending=false;syncSoon(500)}}}
+setInterval(()=>{if(!document.hidden)syncNow(false)},45000);
+window.addEventListener('online',()=>syncNow(false));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow(false)});
+
+/* ---- UI ---- */
+function cloudCard(){const c=SYN.cfg,on=!!c.refresh;
+ return `<div class="card"><div class="row"><h2 style="margin:0">☁ ${t('cl_title')}</h2><div class="sp"></div><span id="sbstat">${statHtml()}</span></div>
+ <p class="sub" style="margin-top:6px">${t('cl_sub')}</p>
+ ${on?`<div class="row"><button class="btn pri" data-act="sbsync">${t('cl_sync')}</button><button class="btn" data-act="sbup">${t('cl_up')}</button><button class="btn" data-act="sbdown">${t('cl_down')}</button><button class="btn danger" data-act="sbout">${t('cl_out')}</button></div>`
+ :`<div class="fields"><label class="lbl">Supabase URL<input id="sbUrl" style="min-width:260px" value="${esc(c.url)}" placeholder="https://xxxx.supabase.co"></label><label class="lbl">Anon / publishable key<input id="sbKey" style="min-width:260px" value="${esc(c.key)}"></label><label class="lbl">Email<input id="sbEmail" type="email" value="${esc(c.email)}" autocomplete="username"></label><label class="lbl">${t('cl_pw')}<input id="sbPw" type="password" autocomplete="current-password"></label><button class="btn pri" data-act="sbconnect">${t('cl_connect')}</button></div>`}</div>`}
+A.cloud=()=>{UI.tab='setup';render()};
+A.sbconnect=async()=>{const url=($('#sbUrl').value||'').trim().replace(/\/+$/,''),key=($('#sbKey').value||'').trim(),em=($('#sbEmail').value||'').trim(),pw=$('#sbPw').value||'';
+ if(!url||!key||!em||!pw){alert(t('cl_need'));return}
+ if(SYN.cfg.url&&SYN.cfg.url!==url)syncReset();
+ SYN.cfg.url=url;SYN.cfg.key=key;SYN.cfg.email=em;status('sync');
+ try{await sbAuth('password',{email:em,password:pw});cfgSave();render();syncNow(true)}catch(e){status('err',e.message);alert(e.message)}};
+A.sbsync=()=>syncNow(true);
+A.sbup=()=>{if(confirm(t('cl_upq')))syncNow(true,'local')};
+A.sbdown=()=>{if(confirm(t('cl_downq')))syncNow(true,'remote')};
+A.sbout=()=>{SYN.cfg.access='';SYN.cfg.refresh='';cfgSave();status('off');render()};
+
 render();loadPhotos();
+setTimeout(()=>syncNow(false),800);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
