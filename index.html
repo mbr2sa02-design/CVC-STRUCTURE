@@ -791,6 +791,29 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 12px}dialog .lb
 @media(pointer:coarse){input,select,.btn{min-height:42px}.btn.sm{min-height:34px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.app,.sheet,.bnav,#toast,.noprint{display:none!important}.ov{position:static;overflow:visible}.ovh{position:static}}
+/* ===== CVC profile as CV ===== */
+.cv{display:grid;grid-template-columns:290px 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.cv-side{background:var(--side);color:#e8edf2;padding:26px 22px;display:flex;flex-direction:column;gap:20px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.cv-ph{width:132px;height:132px;border-radius:50%;object-fit:cover;border:3px solid var(--brand);background:#243442;display:grid;place-items:center;font-size:46px;font-weight:600;color:#fff;margin:0 auto}
+.cv-side h1{font-size:21px;line-height:1.3;margin:0;text-align:center;color:#fff}
+.cv-side .cv-sub{text-align:center;color:#aab6c2;font-size:13px;margin-top:2px}
+.cv-side h4{margin:0 0 8px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--brand);border-bottom:1px solid #ffffff26;padding-bottom:5px}
+.cv-i{font-size:13px;margin-bottom:8px;word-break:break-word}.cv-i span{display:block;font-size:11px;color:#8d9aa7}
+.cv-side .btn{background:#ffffff14;color:#fff;border-color:#ffffff30;font-size:12.5px}
+.cv-main{padding:26px 30px;min-width:0}
+.cv-s{margin-bottom:22px}.cv-s h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink);display:flex;align-items:center;gap:10px}
+.cv-s h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.cv-sum{font-size:14.5px;line-height:1.7;margin:0}
+.cv-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:22px}
+.cv-k div{background:var(--brand-soft);border-radius:10px;padding:10px 12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.cv-k small{display:block;color:var(--muted);font-size:11.5px}.cv-k b{font-size:22px;color:var(--brand-ink)}
+.cv-t{position:relative;padding:0 0 14px 18px;border-left:2px solid var(--line);margin-left:4px}.cv-t::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.cv-tt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.cv-tt span{color:var(--muted);font-size:12.5px}
+.cv-t ul{margin:6px 0 0;padding-left:18px}.cv-t li{margin-bottom:3px}
+.cv-c{display:flex;flex-wrap:wrap;gap:6px}.cv-c span{background:var(--line);border-radius:99px;padding:3px 11px;font-size:12.5px}.cv-c .on{background:var(--ok-soft);color:var(--ok)}
+.cv-tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.cv-tr div{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}.cv-tr i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;background:var(--line);color:var(--muted)}.cv-tr .ok i{background:var(--ok);color:#fff}.cv-tr small{display:block;color:var(--muted)}
+@media(max-width:760px){.cv{grid-template-columns:1fr}.cv-main{padding:20px 16px}}
+@media print{.cv{border:0;box-shadow:none;border-radius:0;grid-template-columns:240px 1fr}.cv-s{break-inside:avoid}.ovb{padding:0;max-width:none}}
+
 </style>
 </head>
 <body>
@@ -1330,7 +1353,59 @@ function fld(code,f){const [k,type,km,en,opt]=f,c=cvcBy(code),P=S.profiles[code]
  else if(type==='area')inp=`<textarea rows="2" ${a}>${esc(v||'')}</textarea>`;
  else inp=`<input type="${type}" ${a} value="${esc(v==null?'':v)}">`;
  return `<label class="lbl">${lab}${inp}</label>`}
-function profView(code){
+function cvView(code){
+ const c=cvcBy(code);if(!c)return '';
+ const T=(k,e)=>LG()==='en'?e:k,P=S.profiles[code]||{},ph=PH[code]||{main:null,docs:[]},s=S.settings,rs=C().byAs[code]||[],sp=S.spaces.find(z=>z.id===S.primary[c.v]);
+ const tm=rs.map(r=>tMin(r,c)).filter(x=>x!=null),tmax=tm.length?Math.max(...tm):'–',tavg=tm.length?Math.round(tm.reduce((a,b)=>a+b,0)/tm.length):'–';
+ const decChip={sel:['c-ok','d_selected'],res:['c-info','d_reserve'],cand:['c-mute','d_cand'],rej:['c-bad','d_rejected']}[c.dec];
+ const fd=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleDateString(LG()==='en'?'en-GB':'km-KH',{day:'numeric',month:'short',year:'numeric'})};
+ const fl=(sec,k)=>{const f=PF.find(x=>x[0]===sec)[1].find(f=>f[0]===k);return f?T(f[2],f[3]):''};
+ const clean=x=>x.replace(/\s*\*$/,'').replace(/^[^:៖]*[:៖]\s*/,'');
+ const ol=(k,v)=>{if(!v)return '';const f=PF.flatMap(x=>x[1]).find(f=>f[0]===k),o=f&&f[4]&&f[4].find(o=>o[0]===v);if(!o)return esc(v);const p=o[1].split(' / ');return esc(LG()==='en'?(p[1]||p[0]):p[0])};
+ const vil=vname(c.v),com=cname((VIL()[c.v]||{}).k)||'',left=P.stage==='left';
+ const dob=P.dob&&!isNaN(new Date(P.dob))?new Date(P.dob):null,age=dob?Math.floor((Date.now()-dob)/31557600000):null;
+ const st=P.startDate&&!isNaN(new Date(P.startDate))?new Date(P.startDate):null;
+ const yrs=P.yearsCVC||(st?Math.max(0,Math.floor((Date.now()-st)/31557600000)):'');
+ const roles=PF.find(x=>x[0]==='role')[1].filter(f=>f[1]==='chk'&&P[f[0]]).map(f=>T(f[2],f[3]));
+ const gf=PF.find(x=>x[0]==='guid')[1];
+ const sectors=gf.filter(f=>/^s_/.test(f[0])&&P[f[0]]).map(f=>clean(T(f[2],f[3])));
+ const comps=['integ','comm','avail','griev','trusted','commEnd','clear','screened'].map(k=>gf.find(f=>f[0]===k)).filter(f=>f&&P[f[0]]).map(f=>clean(T(f[2],f[3])));
+ const trs=[['exp','tr_cp',P.tr_cp,''],['exp','tr_fin',P.tr_fin,''],['exp','tr_rc',P.tr_rc,''],['guid','trSG',!!P.trSG,fd(P.trSG)],['guid','coc',!!P.coc,fd(P.coc)],['guid','recog',P.recog,'']];
+ const ntr=[P.tr_cp,P.tr_fin,P.tr_rc].filter(Boolean).length;
+ const crit=(S.criteria||[]).filter(k=>c.ck&&c.ck[k.id]);
+ const sc=P.score!==''&&P.score!=null?+P.score:null;
+ const sum=LG()==='en'
+  ?`${esc(c.n)} serves as a Community Volunteer Coordinator (CVC) in ${esc(vil)}${com?', '+esc(com):''}${yrs?`, with ${yrs} year${yrs==1?'':'s'} of experience in the role`:''}. Currently supports ${rs.length} registered children${tm.length?` with an average travel time of ${tavg} minutes`:''}${ntr?` and has completed ${ntr} of 3 core trainings`:''}.`
+  :`${esc(c.n)} ជាអ្នកសម្របសម្រួលអ្នកស្ម័គ្រចិត្តសហគមន៍ (CVC) នៅ ${esc(vil)}${com?' '+esc(com):''}${yrs?` មានបទពិសោធន៍ក្នុងតួនាទី ${yrs} ឆ្នាំ`:''}។ បច្ចុប្បន្នគាំទ្រកុមារចុះឈ្មោះ ${rs.length} នាក់${tm.length?` ដោយមានរយៈពេលធ្វើដំណើរមធ្យម ${tavg} នាទី`:''}${ntr?` ហើយបានបញ្ចប់ការបណ្តុះបណ្តាលស្នូល ${ntr}/3`:''}។`;
+ const li=(l,v)=>v?`<div class="cv-i"><span>${l}</span>${v}</div>`:'';
+ const sex=P.sex?T(P.sex==='M'?'ប្រុស':'ស្រី',P.sex==='M'?'Male':'Female'):'';
+ const gal=ph.docs.map(d=>`<div><img src="${d.data}" data-act="zoom" data-c="${esc(code)}" data-k="${esc(d.k)}" alt=""><div class="tiny muted">${esc(d.cap||'')}</div></div>`).join('');
+ const rcrows=rs.slice().sort((a,b)=>(tMin(b,c)??-1)-(tMin(a,c)??-1)).slice(0,300).map(r=>`<tr><td class="tiny">${esc(r.id)}</td><td>${esc(r.n)}</td><td>${esc(vname(r.v))}</td><td class="n">${tMin(r,c)??'?'}${r.ll?' 📍':''}</td></tr>`).join('');
+ const sec=(h,b)=>b?`<section class="cv-s"><h3>${h}</h3>${b}</section>`:'';
+ return `<div class="ovh noprint"><button class="btn" data-act="profclose">← ${t('p_close')}</button><b style="font-size:16px">${esc(c.n)}</b><span class="muted tiny">${esc(c.c)}</span>${chip(decChip[0],t(decChip[1]))}<div class="sp"></div><button class="btn" data-act="profedit">✎ ${T('កែប្រែព័ត៌មាន','Edit details')}</button><button class="btn pri" data-act="print">${t('p_print')}</button></div>
+ <div class="ovb"><article class="cv">
+  <aside class="cv-side">
+   <div>${ph.main?`<img class="cv-ph" src="${ph.main.data}" alt="">`:`<div class="cv-ph">${esc((P.nameLatin||c.n||'?').trim().charAt(0).toUpperCase())}</div>`}
+    <div class="row noprint" style="justify-content:center;margin-top:10px;gap:6px"><label class="btn" style="cursor:pointer">📷<input type="file" accept="image/*" capture="environment" hidden data-chg="pmain" data-c="${esc(code)}"></label>${ph.main?`<button class="btn" data-act="pmaindel" data-c="${esc(code)}">✕</button>`:''}</div></div>
+   <div><h1>${esc(c.n)}</h1>${P.nameLatin?`<div class="cv-sub">${esc(P.nameLatin)}</div>`:''}<div class="cv-sub" style="color:var(--brand);font-weight:600;margin-top:6px">${T('អ្នកសម្របសម្រួលអ្នកស្ម័គ្រចិត្តសហគមន៍','Community Volunteer Coordinator')}</div></div>
+   <div><h4>${T('ទំនាក់ទំនង','Contact')}</h4>${li(T('ទូរស័ព្ទ','Phone'),esc(c.ph||''))}${li(T('ទូរស័ព្ទបន្ថែម','Second phone'),esc(P.ph2||''))}${li('Telegram / Facebook',esc(P.telegram||''))}${li(T('អាសយដ្ឋាន','Address'),esc(P.address||''))}${li(T('តំបន់ប្រតិបត្តិការ','Area'),esc(vil+(com?' · '+com:'')))}${sp?li(T('មូលដ្ឋាន','Base space'),esc(sp.name)):''}</div>
+   <div><h4>${T('ព័ត៌មានផ្ទាល់ខ្លួន','Personal details')}</h4>${li(T('ភេទ','Sex'),sex)}${li(T('ថ្ងៃកំណើត','Date of birth'),dob?fd(P.dob)+' ('+age+')':'')}${li(T('កម្រិតវប្បធម៌','Education'),ol('edu',P.edu))}${li(T('សមាជិកគ្រួសារ','Household members'),P.family?esc(P.family):'')}${li(T('កូដ','Code'),esc(c.c))}</div>
+  </aside>
+  <div class="cv-main">
+   <div class="cv-s"><p class="cv-sum">${sum}</p></div>
+   <div class="cv-k"><div><small>${t('p_rc')}</small><b>${rs.length}</b> <small style="display:inline">/ ${s.min}–${s.max}</small></div><div><small>${t('p_tmax')}</small><b>${tmax}</b></div><div><small>${t('p_tavg')}</small><b>${tavg}</b></div><div><small>${t('p_comp')}</small><b id="pcomp">${comp(code)}</b>%</div></div>
+   ${sec(T('បទពិសោធន៍ការងារ','Work experience'),`<div class="cv-t"><div class="cv-tt"><b>${T('អ្នកសម្របសម្រួលអ្នកស្ម័គ្រចិត្តសហគមន៍ (CVC)','Community Volunteer Coordinator (CVC)')}</b><span>${fd(P.startDate)||'—'} – ${left?T('បានឈប់','Left'):T('បច្ចុប្បន្ន','Present')}${yrs?' · '+yrs+' '+T('ឆ្នាំ','yrs'):''}</span></div><div class="muted">${esc(T('កម្មវិធីឧបត្ថម្ភកុមារ','Child sponsorship programme'))} · ${esc(vil)}${com?', '+esc(com):''}</div>${roles.length?`<ul>${roles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>${P.cdg?`<div class="cv-t"><div class="cv-tt"><b>${ol('cdg',P.cdg)}</b><span>${fd(P.elected)}</span></div></div>`:''}`)}
+   ${sec(T('ការបណ្តុះបណ្តាល និងវិញ្ញាបនបត្រ','Training & certifications'),`<div class="cv-tr">${trs.map(x=>`<div class="${x[2]?'ok':''}"><i>${x[2]?'✓':''}</i><span>${esc(clean(fl(x[0],x[1])))}${x[3]?`<small>${x[3]}</small>`:''}</span></div>`).join('')}</div>`)}
+   ${sec(T('វិស័យផ្តោតសំខាន់','Sector focus'),sectors.length?`<div class="cv-c">${sectors.map(x=>`<span class="on">${esc(x)}</span>`).join('')}</div>`:'')}
+   ${sec(T('ការអប់រំ និងមុខរបរ','Education & occupation'),(P.edu||P.occupation)?`<div class="cv-t"><div class="cv-tt"><b>${ol('edu',P.edu)||'—'}</b></div>${P.occupation?`<div class="muted">${T('មុខរបរ','Occupation')}: ${esc(P.occupation)}</div>`:''}</div>`:'')}
+   ${sec(T('សមត្ថភាព និងភាពសក្តិសម','Competencies & suitability'),comps.length?`<div class="cv-c">${comps.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')}
+   ${sec(T('ការវាយតម្លៃ និងការជ្រើសរើស','Selection & assessment'),(P.intDate||P.interviewer||sc!=null||crit.length||P.notes)?`${sc!=null?`<div class="row" style="gap:12px;margin-bottom:8px"><b style="font-size:20px">${sc}<small class="muted">/100</small></b><div class="bar" style="flex:1"><i style="width:${Math.min(100,sc)}%;background:var(--brand)"></i></div></div>`:''}<div class="muted tiny">${[P.intDate?T('សម្ភាសន៍','Interviewed')+' '+fd(P.intDate):'',P.interviewer?T('ដោយ','by')+' '+esc(P.interviewer):''].filter(Boolean).join(' · ')}</div>${crit.length?`<div class="cv-c" style="margin-top:8px">${crit.map(k=>`<span class="on">${esc(k[LG()])}</span>`).join('')}</div>`:''}${P.notes?`<p class="muted" style="margin:8px 0 0">${esc(P.notes)}</p>`:''}`:'')}
+   ${gal?`<section class="cv-s noprint"><h3>${T('ឯកសារភ្ជាប់','Supporting documents')}</h3><div class="gal">${gal}</div></section>`:''}
+   <section class="cv-s noprint"><h3>${t('p_rc')} (${rs.length})</h3><div class="mapbox" id="pmap" style="height:240px;margin-bottom:10px"></div><details><summary class="muted" style="cursor:pointer">${T('បញ្ជីកុមារ','Child list')}</summary><div class="tw" style="max-height:300px;margin-top:8px"><table><thead><tr><th>${t('a_id')}</th><th>${t('c_name')}</th><th>${t('village')}</th><th class="n">${t('a_time')}</th></tr></thead><tbody>${rcrows||'<tr><td colspan="4" class="empty">—</td></tr>'}</tbody></table></div></details></section>
+  </div></article></div>`;
+}
+function profView(code){return UI.profEdit?profEditView(code):cvView(code)}
+function profEditView(code){
  const c=cvcBy(code);if(!c)return '';
  const ph=PH[code]||{main:null,docs:[]},s=S.settings,rs=C().byAs[code]||[],sp=S.spaces.find(z=>z.id===S.primary[c.v]);
  const tm=rs.map(r=>tMin(r,c)).filter(x=>x!=null),tmax=tm.length?Math.max(...tm):'–',tavg=tm.length?Math.round(tm.reduce((a,b)=>a+b,0)/tm.length):'–';
@@ -1339,7 +1414,7 @@ function profView(code){
  const secs=PF.map(([sec,fs])=>`<div class="card"><h2>${t('p_s_'+sec)}</h2><div class="f2" style="margin-top:8px">${fs.map(f=>fld(code,f)).join('')}</div>${sec==='sel'?`<h2 style="margin-top:14px">${t('p_crit')}</h2><div class="f2">${S.criteria.map(k=>`<label class="row" style="gap:6px"><input type="checkbox" data-chg="ck" data-c="${esc(code)}" data-k="${k.id}" ${c.ck&&c.ck[k.id]?'checked':''}>${esc(k[LG()])}${k.req?'*':''}</label>`).join('')}</div>`:''}</div>`).join('');
  const gal=ph.docs.map(d=>`<div><img src="${d.data}" data-act="zoom" data-c="${esc(code)}" data-k="${esc(d.k)}" alt=""><input value="${esc(d.cap||'')}" data-chg="pcap" data-c="${esc(code)}" data-k="${esc(d.k)}" placeholder="${t('p_cap')}" style="width:100%;margin-top:4px"><button class="btn sm danger noprint" style="margin-top:4px" data-act="pdocdel" data-c="${esc(code)}" data-k="${esc(d.k)}">${t('del')}</button></div>`).join('');
  const rcrows=rs.slice().sort((a,b)=>(tMin(b,c)??-1)-(tMin(a,c)??-1)).slice(0,300).map(r=>`<tr><td class="tiny">${esc(r.id)}</td><td>${esc(r.n)}</td><td>${esc(vname(r.v))}</td><td class="n">${tMin(r,c)??'?'}${r.ll?' 📍':''}</td></tr>`).join('');
- return `<div class="ovh"><button class="btn" data-act="profclose">← ${t('p_close')}</button><b style="font-size:16px">${esc(c.n)}</b><span class="muted tiny">${esc(c.c)}</span>${chip(decChip[0],t(decChip[1]))}<div class="sp"></div><button class="btn" data-act="print">${t('p_print')}</button></div>
+ return `<div class="ovh"><button class="btn" data-act="profclose">← ${t('p_close')}</button><b style="font-size:16px">${esc(c.n)}</b><span class="muted tiny">${esc(c.c)}</span>${chip(decChip[0],t(decChip[1]))}<div class="sp"></div><button class="btn pri noprint" data-act="profedit">📄 ${LG()==='en'?'View CV':'មើលប្រវត្តិរូប'}</button><button class="btn" data-act="print">${t('p_print')}</button></div>
  <div class="ovb"><div class="card"><div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap">
   ${ph.main?`<img class="ph" src="${ph.main.data}" alt="">`:`<div class="ph">${t('p_none')}</div>`}
   <div style="flex:1;min-width:240px"><h2 style="font-size:20px">${esc(c.n)}</h2><div class="muted">${esc(vname(c.v))} · ${esc(cname((VIL()[c.v]||{}).k))}</div>
@@ -1558,7 +1633,7 @@ function ask(title,html,cb){
 const uid=()=>'S'+Math.random().toString(36).slice(2,8);
 const A={
  tab:e=>{UI.tab=e.dataset.v;UI.q='';render()},
- prof:e=>{UI.prof=e.dataset.c;renderProf()},profclose:()=>{UI.prof=null;renderProf();render()},print:()=>window.print(),pshow:e=>{UI.pshow=e.dataset.v;render()},
+ prof:e=>{UI.prof=e.dataset.c;UI.profEdit=false;renderProf()},profedit:()=>{UI.profEdit=!UI.profEdit;renderProf()},profclose:()=>{UI.prof=null;renderProf();render()},print:()=>window.print(),pshow:e=>{UI.pshow=e.dataset.v;render()},
  mcolor:e=>{UI.map.color=e.dataset.v;render()},
  tool:e=>{UI.tool=e.dataset.v||'';UI.tmp=null;UI.pinRc='';UI.pinq='';render()},
  itype:e=>{UI.itype=e.dataset.v;renderPanel()},
